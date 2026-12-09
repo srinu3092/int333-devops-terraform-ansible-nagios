@@ -1,0 +1,10 @@
+---
+- name: Reread and update supervisor configuration
+  community.general.supervisorctl:
+    name: flask_app
+    state: present
+
+- name: Restart flask_app via supervisorctl
+  community.general.supervisorctl:
+    name: flask_app
+    state: restarted

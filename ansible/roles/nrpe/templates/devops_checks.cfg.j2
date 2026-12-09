@@ -1,0 +1,7 @@
+# Managed by Ansible - NRPE checks for INT333 DevOps project
+command[check_load]=/usr/lib/nagios/plugins/check_load -w {{ nrpe_cpu_warn }} -c {{ nrpe_cpu_crit }}
+command[check_mem]=/usr/lib/nagios/plugins/check_mem -w {{ nrpe_mem_warn }} -c {{ nrpe_mem_crit }}
+command[check_disk]=/usr/lib/nagios/plugins/check_disk -w {{ nrpe_disk_warn }} -c {{ nrpe_disk_crit }} -p /
+command[check_procs_gunicorn]=/usr/lib/nagios/plugins/check_procs -c 1: -a gunicorn
+command[check_procs_postgres]=/usr/lib/nagios/plugins/check_procs -c 1: -C postgres
+command[check_procs_nginx]=/usr/lib/nagios/plugins/check_procs -c 1: -C nginx

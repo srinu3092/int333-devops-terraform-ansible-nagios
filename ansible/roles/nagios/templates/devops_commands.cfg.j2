@@ -1,0 +1,17 @@
+# Managed by Ansible - Custom Nagios commands for INT333 DevOps project
+# Note: check_nrpe is provided by /etc/nagios-plugins/config/check_nrpe.cfg
+
+define command {
+    command_name    check_http_port
+    command_line    /usr/lib/nagios/plugins/check_http -H $HOSTADDRESS$ -p $ARG1$ -u $ARG2$
+}
+
+define command {
+    command_name    notify-host-by-msmtp
+    command_line    /usr/bin/printf "%b" "To: $CONTACTEMAIL$\nFrom: {{ nagios_from_email }}\nSubject: ** $NOTIFICATIONTYPE$ Host Alert: $HOSTNAME$ is $HOSTSTATE$ **\n\nNotification Type: $NOTIFICATIONTYPE$\nHost: $HOSTNAME$\nState: $HOSTSTATE$\nAddress: $HOSTADDRESS$\nInfo: $HOSTOUTPUT$\nDate/Time: $LONGDATETIME$\n" | /usr/bin/msmtp -t
+}
+
+define command {
+    command_name    notify-service-by-msmtp
+    command_line    /usr/bin/printf "%b" "To: $CONTACTEMAIL$\nFrom: {{ nagios_from_email }}\nSubject: ** $NOTIFICATIONTYPE$ Service Alert: $HOSTNAME$/$SERVICEDESC$ is $SERVICESTATE$ **\n\nNotification Type: $NOTIFICATIONTYPE$\nService: $SERVICEDESC$\nHost: $HOSTNAME$\nAddress: $HOSTADDRESS$\nState: $SERVICESTATE$\nDate/Time: $LONGDATETIME$\nAdditional Info: $SERVICEOUTPUT$\n" | /usr/bin/msmtp -t
+}

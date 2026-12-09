@@ -1,0 +1,8 @@
+---
+nrpe_port: 5666
+nrpe_cpu_warn: "2.0,2.0,2.0"
+nrpe_cpu_crit: "4.0,4.0,4.0"
+nrpe_mem_warn: 80
+nrpe_mem_crit: 90
+nrpe_disk_warn: "20%"
+nrpe_disk_crit: "10%"

@@ -1,0 +1,114 @@
+---
+- name: Install Nagios Core, monitoring plugins, Apache2, and msmtp
+  ansible.builtin.apt:
+    name:
+      - nagios4
+      - monitoring-plugins
+      - nagios-nrpe-plugin
+      - apache2
+      - apache2-utils
+      - msmtp
+      - msmtp-mta
+      - bsd-mailx
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+
+- name: Configure msmtp to relay emails to MailHog
+  ansible.builtin.template:
+    src: msmtprc.j2
+    dest: /etc/msmtprc
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Ensure msmtp log file exists and is writable by nagios
+  ansible.builtin.file:
+    path: /var/log/msmtp.log
+    state: touch
+    owner: nagios
+    group: adm
+    mode: "0664"
+    modification_time: preserve
+    access_time: preserve
+
+- name: Enable required Apache2 modules for Nagios CGI
+  community.general.apache2_module:
+    name: "{{ item }}"
+    state: present
+  loop:
+    - cgi
+    - rewrite
+    - auth_digest
+  notify: Restart apache2
+
+- name: Ensure /var/lib/nagios4 directory permissions
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: nagios
+    group: nagios
+    mode: "0755"
+  loop:
+    - /var/lib/nagios4
+    - /var/lib/nagios4/rw
+    - /var/lib/nagios4/spool
+    - /var/lib/nagios4/spool/checkresults
+
+- name: Configure Nagios interval_length=1 for second-level check intervals
+  ansible.builtin.lineinfile:
+    path: /etc/nagios4/nagios.cfg
+    regexp: '^#?interval_length='
+    line: "interval_length=1"
+    state: present
+  notify: Restart nagios4
+
+- name: Ensure Nagios loads conf.d directory
+  ansible.builtin.lineinfile:
+    path: /etc/nagios4/nagios.cfg
+    regexp: '^#?cfg_dir=/etc/nagios4/conf\.d'
+    line: "cfg_dir=/etc/nagios4/conf.d"
+    state: present
+  notify: Restart nagios4
+
+- name: Enable Nagios external commands and notifications
+  ansible.builtin.lineinfile:
+    path: /etc/nagios4/nagios.cfg
+    regexp: '^{{ item.key }}='
+    line: "{{ item.key }}={{ item.val }}"
+    state: present
+  loop:
+    - { key: "check_external_commands", val: "1" }
+    - { key: "enable_notifications", val: "1" }
+  notify: Restart nagios4
+
+- name: Deploy Nagios object configuration files
+  ansible.builtin.template:
+    src: "{{ item }}.cfg.j2"
+    dest: "/etc/nagios4/conf.d/{{ item }}.cfg"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - devops_commands
+    - devops_contacts
+    - devops_hosts
+    - devops_services
+  notify: Restart nagios4
+
+- name: Validate Nagios Core configuration before restarting
+  ansible.builtin.command: /usr/sbin/nagios4 -v /etc/nagios4/nagios.cfg
+  changed_when: false
+
+- name: Flush handlers to apply validated Nagios and Apache2 updates
+  ansible.builtin.meta: flush_handlers
+
+- name: Ensure Apache2 and Nagios4 services are running
+  ansible.builtin.service:
+    name: "{{ item }}"
+    state: started
+  loop:
+    - apache2
+    - nagios4

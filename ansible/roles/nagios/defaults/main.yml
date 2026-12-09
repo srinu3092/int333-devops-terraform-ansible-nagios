@@ -1,0 +1,5 @@
+---
+nagios_check_interval: 30
+nagios_retry_interval: 15
+nagios_max_check_attempts: 3
+nagios_notification_interval: 300

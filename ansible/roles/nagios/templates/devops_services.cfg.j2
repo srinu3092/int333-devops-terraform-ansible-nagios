@@ -1,0 +1,100 @@
+# Managed by Ansible - Service checks for INT333 DevOps project
+
+define service {
+    name                            devops-service
+    active_checks_enabled           1
+    passive_checks_enabled          1
+    parallelize_check               1
+    obsess_over_service             1
+    check_freshness                 0
+    notifications_enabled           1
+    event_handler_enabled           1
+    flap_detection_enabled          1
+    process_perf_data               1
+    retain_status_information       1
+    retain_nonstatus_information    1
+    is_volatile                     0
+    check_period                    24x7
+    check_interval                  {{ nagios_check_interval }}
+    retry_interval                  {{ nagios_retry_interval }}
+    max_check_attempts              {{ nagios_max_check_attempts }}
+    notification_interval           {{ nagios_notification_interval }}
+    notification_period             24x7
+    notification_options            w,u,c,r
+    contact_groups                  devops-admins
+    register                        0
+}
+
+# Common NRPE Resource Checks across web1, db1, proxy1
+define service {
+    use                 devops-service
+    host_name           web1,db1,proxy1
+    service_description CPU Load
+    check_command       check_nrpe!check_load
+}
+
+define service {
+    use                 devops-service
+    host_name           web1,db1,proxy1
+    service_description Memory Usage
+    check_command       check_nrpe!check_mem
+}
+
+define service {
+    use                 devops-service
+    host_name           web1,db1,proxy1
+    service_description Root Disk Space
+    check_command       check_nrpe!check_disk
+}
+
+# web1 Application Checks
+define service {
+    use                 devops-service
+    host_name           web1
+    service_description Gunicorn Process
+    check_command       check_nrpe!check_procs_gunicorn
+}
+
+define service {
+    use                 devops-service
+    host_name           web1
+    service_description Flask Health Endpoint
+    check_command       check_http_port!8000!/health
+}
+
+# db1 PostgreSQL Checks
+define service {
+    use                 devops-service
+    host_name           db1
+    service_description PostgreSQL Process
+    check_command       check_nrpe!check_procs_postgres
+}
+
+define service {
+    use                 devops-service
+    host_name           db1
+    service_description PostgreSQL TCP Port
+    check_command       check_tcp!5432
+}
+
+# proxy1 Nginx Checks
+define service {
+    use                 devops-service
+    host_name           proxy1
+    service_description Nginx Process
+    check_command       check_nrpe!check_procs_nginx
+}
+
+define service {
+    use                 devops-service
+    host_name           proxy1
+    service_description Nginx HTTP Service
+    check_command       check_http_port!80!/
+}
+
+define service {
+    use                 devops-service
+    host_name           proxy1
+    service_description Nginx Proxied Flask Health
+    check_command       check_http_port!80!/health
+}

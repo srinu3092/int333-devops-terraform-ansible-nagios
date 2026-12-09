@@ -1,0 +1,3 @@
+Test Case,Failure Time,Detection Time,Alert Time,Recovery Time,Result
+"Flask Stop (web1)","2026-12-09 06:38:22 UTC","11s","41s","29s","PASS"
+"PostgreSQL Stop (db1)","2026-12-09 06:39:51 UTC","5s","36s","26s","PASS"

@@ -1,0 +1,47 @@
+---
+- name: Install NRPE server and monitoring plugins
+  ansible.builtin.apt:
+    name:
+      - nagios-nrpe-server
+      - monitoring-plugins
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Deploy custom check_mem Nagios plugin
+  ansible.builtin.copy:
+    src: check_mem
+    dest: /usr/lib/nagios/plugins/check_mem
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Configure NRPE allowed_hosts
+  ansible.builtin.lineinfile:
+    path: /etc/nagios/nrpe.cfg
+    regexp: '^#?allowed_hosts='
+    line: "allowed_hosts={{ nrpe_allowed_hosts }}"
+    state: present
+  notify: Restart nrpe
+
+- name: Configure NRPE dont_blame_nrpe
+  ansible.builtin.lineinfile:
+    path: /etc/nagios/nrpe.cfg
+    regexp: '^#?dont_blame_nrpe='
+    line: "dont_blame_nrpe=1"
+    state: present
+  notify: Restart nrpe
+
+- name: Deploy custom NRPE check commands
+  ansible.builtin.template:
+    src: devops_checks.cfg.j2
+    dest: /etc/nagios/nrpe.d/devops_checks.cfg
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart nrpe
+
+- name: Ensure nagios-nrpe-server service is started
+  ansible.builtin.service:
+    name: nagios-nrpe-server
+    state: started

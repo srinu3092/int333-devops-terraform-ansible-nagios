@@ -1,0 +1,67 @@
+---
+- name: Install Python tooling, PostgreSQL client libs, and Supervisor
+  ansible.builtin.apt:
+    name:
+      - python3-pip
+      - python3-venv
+      - libpq-dev
+      - supervisor
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create Flask application and log directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: devops
+    group: devops
+    mode: "0755"
+  loop:
+    - "{{ flask_app_dir }}"
+    - /var/log/flask_app
+
+- name: Deploy Flask application code
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../app/{{ item }}"
+    dest: "{{ flask_app_dir }}/{{ item }}"
+    owner: devops
+    group: devops
+    mode: "0644"
+  loop:
+    - app.py
+    - requirements.txt
+  notify: Restart flask_app via supervisorctl
+
+- name: Create Python virtual environment and install dependencies
+  ansible.builtin.pip:
+    requirements: "{{ flask_app_dir }}/requirements.txt"
+    virtualenv: "{{ flask_app_dir }}/venv"
+    virtualenv_command: python3 -m venv
+  become: true
+  become_user: devops
+  notify: Restart flask_app via supervisorctl
+
+- name: Deploy Supervisor configuration for flask_app
+  ansible.builtin.template:
+    src: flask_app.conf.j2
+    dest: /etc/supervisor/conf.d/flask_app.conf
+    owner: root
+    group: root
+    mode: "0600"
+  notify:
+    - Reread and update supervisor configuration
+    - Restart flask_app via supervisorctl
+
+- name: Ensure Supervisor service is running
+  ansible.builtin.service:
+    name: supervisor
+    state: started
+
+- name: Flush handlers before verifying supervisorctl state
+  ansible.builtin.meta: flush_handlers
+
+- name: Ensure flask_app is registered and started under Supervisor
+  community.general.supervisorctl:
+    name: flask_app
+    state: started

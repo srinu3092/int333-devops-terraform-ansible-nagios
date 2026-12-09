@@ -1,0 +1,36 @@
+---
+- name: Prepare all Linux server nodes
+  hosts: all
+  become: true
+  roles:
+    - common
+
+- name: Configure NRPE monitoring agents on monitored nodes
+  hosts: monitored
+  become: true
+  roles:
+    - nrpe
+
+- name: Configure PostgreSQL database server
+  hosts: db
+  become: true
+  roles:
+    - postgresql
+
+- name: Deploy Flask application with Gunicorn and Supervisor
+  hosts: web
+  become: true
+  roles:
+    - flask_app
+
+- name: Configure Nginx reverse proxy
+  hosts: proxy
+  become: true
+  roles:
+    - nginx
+
+- name: Configure Nagios Core monitoring and MailHog notifications
+  hosts: nagios
+  become: true
+  roles:
+    - nagios

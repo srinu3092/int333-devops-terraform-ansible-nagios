@@ -1,0 +1,30 @@
+---
+- name: Update apt cache and install common system utilities
+  ansible.builtin.apt:
+    name:
+      - acl
+      - curl
+      - wget
+      - vim
+      - nano
+      - net-tools
+      - dnsutils
+      - htop
+      - ca-certificates
+      - gnupg
+      - lsb-release
+      - procps
+      - iputils-ping
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Verify Docker network DNS resolution for cluster nodes
+  ansible.builtin.command: "getent hosts {{ item }}"
+  loop:
+    - web1
+    - db1
+    - proxy1
+    - nagios1
+    - mailhog
+  changed_when: false

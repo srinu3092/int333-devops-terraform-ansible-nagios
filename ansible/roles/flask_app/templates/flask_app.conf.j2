@@ -1,0 +1,9 @@
+[program:flask_app]
+directory={{ flask_app_dir }}
+command={{ flask_app_dir }}/venv/bin/gunicorn --workers {{ gunicorn_workers }} --bind 0.0.0.0:{{ flask_app_port }} --access-logfile /var/log/flask_app/access.log --error-logfile /var/log/flask_app/error.log app:app
+user=devops
+autostart=true
+autorestart=true
+redirect_stderr=true
+stdout_logfile=/var/log/flask_app.out.log
+environment=DB_HOST="{{ db_host }}",DB_PORT="{{ db_port }}",DB_NAME="{{ db_name }}",DB_USER="{{ db_user }}",DB_PASSWORD="{{ db_password }}"

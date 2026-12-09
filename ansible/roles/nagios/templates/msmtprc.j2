@@ -1,0 +1,12 @@
+# Managed by Ansible - msmtp relay to MailHog
+defaults
+auth           off
+tls            off
+logfile        /var/log/msmtp.log
+
+account        mailhog
+host           {{ mailhog_ip }}
+port           {{ mailhog_port }}
+from           {{ nagios_from_email }}
+
+account default : mailhog

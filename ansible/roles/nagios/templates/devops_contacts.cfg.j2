@@ -1,0 +1,19 @@
+# Managed by Ansible - Nagios contacts for INT333 DevOps project
+
+define contact {
+    contact_name                    devops-admin
+    alias                           DevOps Administrator
+    service_notification_period     24x7
+    host_notification_period        24x7
+    service_notification_options    w,u,c,r
+    host_notification_options       d,u,r
+    service_notification_commands   notify-service-by-msmtp
+    host_notification_commands      notify-host-by-msmtp
+    email                           {{ nagios_alert_email }}
+}
+
+define contactgroup {
+    contactgroup_name               devops-admins
+    alias                           DevOps Administrators
+    members                         devops-admin
+}

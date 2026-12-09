@@ -1,0 +1,38 @@
+---
+- name: Install Nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Remove default Nginx site
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Restart nginx
+
+- name: Deploy Nginx reverse proxy configuration
+  ansible.builtin.template:
+    src: flask_proxy.conf.j2
+    dest: /etc/nginx/sites-available/flask_proxy.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart nginx
+
+- name: Enable Flask reverse proxy site
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/flask_proxy.conf
+    dest: /etc/nginx/sites-enabled/flask_proxy.conf
+    state: link
+  notify: Restart nginx
+
+- name: Validate Nginx configuration syntax
+  ansible.builtin.command: nginx -t
+  changed_when: false
+
+- name: Ensure Nginx service is started
+  ansible.builtin.service:
+    name: nginx
+    state: started

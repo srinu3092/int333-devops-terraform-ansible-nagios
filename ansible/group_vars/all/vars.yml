@@ -1,0 +1,21 @@
+---
+db_name: appdb
+db_user: appuser
+db_host: db1
+db_port: 5432
+db_password: "{{ vault_db_password }}"
+
+web_host: web1
+web_ip: 172.28.0.11
+db_ip: 172.28.0.12
+proxy_ip: 172.28.0.13
+nagios_ip: 172.28.0.14
+mailhog_ip: 172.28.0.15
+mailhog_port: 1025
+
+nagios_admin_user: nagiosadmin
+nagios_admin_password: "{{ vault_nagios_admin_password }}"
+nagios_alert_email: devops-alerts@int333.local
+nagios_from_email: nagios@nagios1.int333.local
+
+nrpe_allowed_hosts: "127.0.0.1,172.28.0.14"

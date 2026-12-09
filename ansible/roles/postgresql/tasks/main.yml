@@ -1,0 +1,82 @@
+---
+- name: Install PostgreSQL and Python psycopg2 adapter
+  ansible.builtin.apt:
+    name:
+      - postgresql
+      - postgresql-contrib
+      - python3-psycopg2
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Ensure /var/lib/postgresql ownership is postgres
+  ansible.builtin.file:
+    path: /var/lib/postgresql
+    state: directory
+    owner: postgres
+    group: postgres
+    mode: "0750"
+
+- name: Initialize PostgreSQL 14 cluster if data directory is empty
+  ansible.builtin.command: pg_createcluster 14 main --start
+  args:
+    creates: /var/lib/postgresql/14/main/PG_VERSION
+
+- name: Ensure PostgreSQL service is started
+  ansible.builtin.service:
+    name: postgresql
+    state: started
+
+- name: Configure PostgreSQL listen_addresses
+  ansible.builtin.lineinfile:
+    path: /etc/postgresql/14/main/postgresql.conf
+    regexp: '^#?listen_addresses\s*='
+    line: "listen_addresses = '*'"
+    state: present
+  notify: Restart postgresql
+
+- name: Tune PostgreSQL shared_buffers for 8GB RAM laptop
+  ansible.builtin.lineinfile:
+    path: /etc/postgresql/14/main/postgresql.conf
+    regexp: '^#?shared_buffers\s*='
+    line: "shared_buffers = 64MB"
+    state: present
+  notify: Restart postgresql
+
+- name: Tune PostgreSQL max_connections for lightweight footprint
+  ansible.builtin.lineinfile:
+    path: /etc/postgresql/14/main/postgresql.conf
+    regexp: '^#?max_connections\s*='
+    line: "max_connections = 50"
+    state: present
+  notify: Restart postgresql
+
+- name: Restrict PostgreSQL network access to web1 only
+  community.postgresql.postgresql_pg_hba:
+    dest: /etc/postgresql/14/main/pg_hba.conf
+    contype: host
+    databases: "{{ db_name }}"
+    users: "{{ db_user }}"
+    source: "{{ web_ip }}/32"
+    method: scram-sha-256
+    state: present
+  notify: Restart postgresql
+
+- name: Flush handlers before configuring PostgreSQL users and database
+  ansible.builtin.meta: flush_handlers
+
+- name: Create PostgreSQL application user
+  community.postgresql.postgresql_user:
+    name: "{{ db_user }}"
+    password: "{{ db_password }}"
+    state: present
+  become: true
+  become_user: postgres
+
+- name: Create PostgreSQL application database
+  community.postgresql.postgresql_db:
+    name: "{{ db_name }}"
+    owner: "{{ db_user }}"
+    state: present
+  become: true
+  become_user: postgres
